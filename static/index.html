@@ -1,0 +1,76 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VyaparIQ AI</title>
+<style>
+:root{--g:#166534;--g2:#16a34a;--bg:#f3f5f7;--t:#1b1f23;--m:#64748b;--r:#dc2626;--o:#d97706}*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Noto Sans Devanagari",sans-serif;background:var(--bg);color:var(--t)}
+header{background:var(--g);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:#fff;border-bottom:1px solid #e5e7eb}
+nav button{background:#eef2f0;color:#14532d;border:0;border-radius:20px;padding:8px 14px;white-space:nowrap;cursor:pointer;font-size:14px}nav button.on{background:var(--g2);color:#fff}
+main{max-width:1000px;margin:auto;padding:12px}.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+h2{margin:0 0 10px;font-size:17px}h3{margin:10px 0 6px;font-size:15px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 3px #0001}.kpi b{display:block;font-size:22px;margin-top:4px}.kpi small{color:var(--m)}
+button.p{background:var(--g2);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-size:14px}button.s{background:#e5e7eb;border:0;border-radius:8px;padding:8px 12px;cursor:pointer}button.d{background:#fee2e2;color:var(--r);border:0;border-radius:8px;padding:8px 12px;cursor:pointer}
+input,select{padding:9px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;max-width:100%}.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.w{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 6px;border-bottom:1px solid #eee;text-align:left;vertical-align:middle}th{color:var(--m);font-weight:600;font-size:12px}
+.b{padding:2px 8px;border-radius:10px;font-size:12px;color:#fff}.b.high{background:var(--g2)}.b.medium{background:var(--o)}.b.low{background:var(--r)}
+.a{border-left:4px solid var(--o);background:#fffbeb;padding:10px 12px;margin:8px 0;border-radius:6px}.a.high{border-color:var(--r);background:#fef2f2}.a small{color:var(--m);display:block;margin-top:4px}
+.chat{max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:8px}.u,.k{padding:9px 12px;border-radius:12px;max-width:88%;white-space:pre-wrap}.u{background:#dcfce7;align-self:flex-end}.k{background:#f1f5f9}
+.chip{background:#ecfdf5;color:#14532d;border:1px solid #bbf7d0;border-radius:16px;padding:6px 12px;cursor:pointer;font-size:13px}.m{color:var(--m)}#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:9px 16px;border-radius:20px;display:none;z-index:9}
+.login{max-width:380px;margin:40px auto}.login input{width:100%;margin:6px 0}
+</style></head><body>
+<div id="app"></div><div id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);let tab="dash",shop=null;
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const inr=n=>"₹"+Number(n).toLocaleString("en-IN");
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";setTimeout(()=>e.style.display="none",2500)}
+async function api(path,method="GET",body){const h={};const t=localStorage.getItem("vt");if(t)h.Authorization="Bearer "+t;
+ const r=await fetch(path,{method,headers:h,body:body==null?undefined:(typeof body=="string"?body:JSON.stringify(body))});
+ if(r.status==401&&path!="/api/login"&&path!="/api/signup"){localStorage.removeItem("vt");start();throw new Error("login करें")}
+ const j=await r.json();if(!r.ok)throw new Error(j.detail||"error");return j}
+async function start(){if(!localStorage.getItem("vt"))return loginView();try{shop=await api("/api/me");shell()}catch(e){loginView()}}
+function loginView(){$("app").innerHTML=`<div class="card login"><h2>🏪 VyaparIQ AI</h2><p class="m">दुकान का account बनाएँ या login करें</p>
+<input id="nm" placeholder="दुकान / मालिक का नाम (नया account के लिए)"><input id="em" placeholder="Email" type="email"><input id="pw" placeholder="Password (कम से कम 6 अक्षर)" type="password">
+<div class="row"><button class="p" onclick="auth('login')">Login</button><button class="s" onclick="auth('signup')">नया account बनाएँ</button></div></div>`}
+async function auth(k){try{const r=await api("/api/"+k,"POST",{name:$("nm").value,email:$("em").value,password:$("pw").value});localStorage.setItem("vt",r.token);start()}catch(e){toast(e.message)}}
+function logout(){localStorage.removeItem("vt");start()}
+const TABS=[["dash","📊 डैशबोर्ड"],["fc","📈 अनुमान और स्टॉक"],["al","⚠️ चेतावनियाँ"],["data","🗂️ डेटा"],["chat","💬 हिंदी सहायक"],["res","🔬 Research"]];
+function shell(){$("app").innerHTML=`<header><b>🏪 VyaparIQ AI — ${esc(shop.name)}</b><button class="s" onclick="logout()">Logout</button></header><nav>${TABS.map(t=>`<button id="t_${t[0]}" onclick="go('${t[0]}')">${t[1]}</button>`).join("")}</nav><main id="v"></main>`;go(tab)}
+function go(t){tab=t;TABS.forEach(x=>$("t_"+x[0]).className=x[0]==t?"on":"");({dash,fc,al,data,chat,res})[t]().catch(e=>$("v").innerHTML=`<div class="card">${esc(e.message)}</div>`)}
+const empty=`<div class="card">अभी data नहीं है। <b>🗂️ डेटा</b> tab में Demo data लोड करें या अपना CSV डालें। <br><br><button class="p" onclick="go('data')">डेटा tab खोलें</button></div>`;
+function bars(d){const m=Math.max(...d.map(x=>x.v),1),w=600,h=130,bw=w/d.length;return `<svg viewBox="0 0 ${w} ${h+16}" width="100%">${d.map((x,i)=>`<rect x="${i*bw+2}" y="${h-x.v/m*h}" width="${bw-4}" height="${x.v/m*h}" rx="2" fill="#16a34a"><title>${x.d}: ₹${x.v}</title></rect>`).join("")}<text x="0" y="${h+13}" font-size="10" fill="#64748b">${d[0].d}</text><text x="${w}" y="${h+13}" font-size="10" text-anchor="end" fill="#64748b">${d[d.length-1].d}</text></svg>`}
+function spark(x){const h=x.hist.concat([x.p50]),m=Math.max(...h,x.p90,1),w=110,t=28,st=w/(h.length-1);return `<svg width="${w}" height="${t}"><polyline fill="none" stroke="#16a34a" stroke-width="2" points="${h.map((v,i)=>i*st+","+(t-v/m*t)).join(" ")}"/><line x1="${w-1}" x2="${w-1}" y1="${t-x.p10/m*t}" y2="${t-x.p90/m*t}" stroke="#dc2626" stroke-width="3"/></svg>`}
+async function dash(){const d=await api("/api/dashboard");if(d.empty)return $("v").innerHTML=empty;const al=(await api("/api/alerts")).slice(0,3);
+ const ch=d.revenue_change_pct==null?"":`<small style="color:${d.revenue_change_pct>=0?"#16a34a":"#dc2626"}">${d.revenue_change_pct>=0?"▲":"▼"} ${Math.abs(d.revenue_change_pct)}% पिछले 30 दिन से</small>`;
+ $("v").innerHTML=`<div class="grid"><div class="kpi"><small>पिछले 30 दिन की बिक्री</small><b>${inr(d.revenue_30d)}</b>${ch}</div><div class="kpi"><small>अनुमानित मुनाफ़ा (30 दिन)</small><b>${inr(d.profit_30d_est)}</b></div><div class="kpi"><small>चेतावनियाँ</small><b>${d.alerts}</b></div><div class="kpi"><small>Products</small><b>${d.products}</b></div></div><br>
+ <div class="card"><h2>रोज़ की बिक्री (आख़िरी 30 दिन, ${d.ref_date} तक)</h2>${bars(d.daily)}</div>
+ <div class="card"><h2>सबसे ज़्यादा मुनाफ़ा देने वाले</h2>${d.top_profit.map(x=>`<div class="row" style="justify-content:space-between;margin:4px 0"><span>${esc(x.product)}</span><b>${inr(x.profit)}</b></div>`).join("")}</div>
+ <div class="card"><h2>ज़रूरी चेतावनियाँ</h2>${al.map(a=>`<div class="a ${a.severity}"><b>${esc(a.message)}</b></div>`).join("")||"कोई चेतावनी नहीं ✅"}</div>`}
+async function fc(){const f=await api("/api/forecast");if(!f.length)return $("v").innerHTML=empty;
+ $("v").innerHTML=`<div class="card"><h2>अगले हफ़्ते की demand और order सुझाव</h2><div class="w"><table><tr><th>Product</th><th>अनुमान</th><th>दायरा (80%)</th><th>Trend</th><th>भरोसा</th><th>स्टॉक</th><th>सुझाव</th></tr>${f.map(x=>`<tr><td><b>${esc(x.product)}</b><br><small class="m">${esc(x.method)}</small></td><td><b>${x.p50}</b></td><td>${x.p10}–${x.p90}</td><td>${spark(x)}</td><td><span class="b ${x.reliability}">${x.reliability}</span></td>
+ <td><input style="width:80px" type="number" value="${x.stock}" onchange="setStock('${esc(x.product).replace(/'/g,"\\'")}',this.value)"><br><small class="m">${x.stock_source=="manual"?"आपका डाला":"अनुमानित"}</small></td><td>${esc(x.suggestion)}</td></tr>`).join("")}</table></div>
+ <p class="m"><small>दायरा = 80% संभावित सीमा। 'भरोसा' कम हो तो AI की बात सावधानी से लें। स्टॉक अनुमानित है (खरीद − बिक्री); असली गिनती डालेंगे तो सुझाव सटीक होंगे।</small></p></div>`}
+async function setStock(p,v){await api("/api/stock","POST",{product:p,qty:String(v)});toast("स्टॉक सेव हुआ");fc()}
+async function al(){const a=await api("/api/alerts");$("v").innerHTML=`<div class="card"><h2>चेतावनियाँ (कारण सहित)</h2>${a.map(x=>`<div class="a ${x.severity}"><b>${esc(x.message)}</b><small>क्यों: ${esc(x.why)}</small><small>${esc(JSON.stringify(x.evidence))}</small>
+ <div class="row"><button class="s" onclick="fb('${x.type}|${esc(x.product).replace(/'/g,"\\'")}',true)">👍 उपयोगी</button><button class="s" onclick="fb('${x.type}|${esc(x.product).replace(/'/g,"\\'")}',false)">👎 काम की नहीं</button></div></div>`).join("")||"अभी कोई चेतावनी नहीं ✅"}</div>`}
+async function fb(k,u){await api("/api/feedback","POST",{key:k,useful:String(u)});toast("धन्यवाद, feedback सेव हुआ")}
+async function data(){const r=await api("/api/records"),t=new Date().toISOString().slice(0,10);
+ $("v").innerHTML=`<div class="card"><h2>Data डालें</h2><div class="row"><button class="p" onclick="demo()">Demo डेटा लोड करें</button><button class="d" onclick="clr()">सारा डेटा मिटाएँ</button></div>
+ <h3>बिक्री जोड़ें</h3><div class="row"><input id="s1" type="date" value="${t}"><input id="s2" placeholder="Product"><input id="s3" type="number" placeholder="मात्रा" style="width:90px"><input id="s4" type="number" placeholder="भाव ₹" style="width:90px"><button class="p" onclick="addSale()">जोड़ें</button></div>
+ <h3>खरीद जोड़ें</h3><div class="row"><input id="p1" type="date" value="${t}"><input id="p2" placeholder="Product"><input id="p5" placeholder="Supplier"><input id="p3" type="number" placeholder="मात्रा" style="width:90px"><input id="p4" type="number" placeholder="लागत ₹/यूनिट" style="width:110px"><button class="p" onclick="addPur()">जोड़ें</button></div>
+ <h3>CSV upload</h3><p class="m"><small>sales: date,product,qty,price &nbsp;|&nbsp; purchases: date,product,supplier,qty,cost (तारीख yyyy-MM-dd)</small></p>
+ <div class="row"><label>Sales CSV <input type="file" accept=".csv" onchange="up('sales',this)"></label><label>Purchases CSV <input type="file" accept=".csv" onchange="up('purchases',this)"></label></div><label><input type="checkbox" id="app"> पुराने data में जोड़ें (नहीं तो बदल देगा)</label></div>
+ <div class="card"><h2>हाल की बिक्री</h2><div class="w"><table><tr><th>तारीख</th><th>Product</th><th>मात्रा</th><th>भाव</th></tr>${r.sales.map(x=>`<tr><td>${x.dt}</td><td>${esc(x.product)}</td><td>${x.qty}</td><td>${x.price}</td></tr>`).join("")}</table></div><h2 style="margin-top:14px">हाल की खरीद</h2><div class="w"><table><tr><th>तारीख</th><th>Product</th><th>Supplier</th><th>मात्रा</th><th>लागत</th></tr>${r.purchases.map(x=>`<tr><td>${x.dt}</td><td>${esc(x.product)}</td><td>${esc(x.supplier)}</td><td>${x.qty}</td><td>${x.cost}</td></tr>`).join("")}</table></div></div>`}
+const done=m=>{toast(m);data()};
+async function demo(){toast("Demo बन रहा है...");await api("/api/demo","POST");done("Demo डेटा लोड हुआ")}
+async function clr(){if(confirm("सारा sales/purchase data मिट जाएगा। पक्का?")){await api("/api/clear","POST");done("डेटा मिटाया")}}
+async function addSale(){try{await api("/api/sale","POST",{date:$("s1").value,product:$("s2").value,qty:$("s3").value,price:$("s4").value});done("बिक्री जुड़ गई")}catch(e){toast(e.message)}}
+async function addPur(){try{await api("/api/purchase","POST",{date:$("p1").value,product:$("p2").value,supplier:$("p5").value,qty:$("p3").value,cost:$("p4").value});done("खरीद जुड़ गई")}catch(e){toast(e.message)}}
+async function up(k,el){try{const r=await api("/api/upload/"+k+($("app").checked?"?mode=append":""),"POST",await el.files[0].text());done(r.rows+" पंक्तियाँ सेव हुईं")}catch(e){toast(e.message)}}
+const QS=["इस महीने मेरा मुनाफ़ा कम क्यों हुआ?","अगले हफ़्ते कौन-सा सामान ज़्यादा बिकेगा?","कौन-सा माल बेकार पड़ा है?","किस सप्लायर का रेट बढ़ा?"];
+async function chat(){$("v").innerHTML=`<div class="card"><h2>हिंदी सहायक</h2><div class="row">${QS.map(q=>`<span class="chip" onclick="ask(this.textContent)">${q}</span>`).join("")}</div><div class="chat" id="ch"></div><div class="row"><input id="q" style="flex:1" placeholder="अपना सवाल लिखें..." onkeydown="if(event.key=='Enter')ask()"><button class="p" onclick="ask()">पूछें</button></div><p class="m"><small>जवाब आपके data के आँकड़ों से बनते हैं। LLM key हो तो भाषा और सहज हो जाती है।</small></p></div>`}
+async function ask(q){q=q||$("q").value;if(!q)return;$("q").value="";const c=$("ch");c.innerHTML+=`<div class="u">${esc(q)}</div>`;try{const r=await api("/api/ask","POST",{question:q});c.innerHTML+=`<div class="k">${esc(r.answer)}</div>`}catch(e){c.innerHTML+=`<div class="k">${esc(e.message)}</div>`}c.scrollTop=1e9}
+async function res(){$("v").innerHTML=`<div class="card"><h2>Model मूल्यांकन</h2><p class="m">पिछले 8 हफ़्तों पर model की तुलना सादे 4-हफ़्ते औसत (baseline) से। MAE/RMSE जितना कम, उतना बेहतर। Interval coverage 0.80 के पास होनी चाहिए।</p><button class="p" onclick="ev()">मूल्यांकन चलाएँ</button><div id="ev"></div></div><div class="card"><h2>चेतावनियों पर दुकानदार का feedback</h2><div id="fb">...</div></div>`;
+ const f=await api("/api/feedback");$("fb").innerHTML=`👍 उपयोगी: <b>${f.useful}</b> &nbsp; 👎 काम की नहीं: <b>${f.not_useful}</b> &nbsp; उपयोगिता दर: <b>${f.useful_rate_pct==null?"-":f.useful_rate_pct+"%"}</b>`}
+async function ev(){$("ev").textContent="...";const e=await api("/api/evaluate");$("ev").innerHTML=e.message?`<p>${esc(e.message)}</p>`:`<table><tr><th></th><th>MAE</th><th>RMSE</th></tr><tr><td>VyaparIQ model</td><td>${e.model.MAE}</td><td>${e.model.RMSE}</td></tr><tr><td>Baseline (4-हफ़्ता औसत)</td><td>${e.baseline_moving_avg4.MAE}</td><td>${e.baseline_moving_avg4.RMSE}</td></tr></table><p>MAE सुधार: <b>${e.mae_improvement_pct}%</b> &nbsp; Interval coverage (लक्ष्य 0.80): <b>${e["interval_coverage_target_0.80"]}</b><br><small class="m">${e.products_evaluated} products, ${e.test_points} test points</small></p>`}
+start();
+</script></body></html>
